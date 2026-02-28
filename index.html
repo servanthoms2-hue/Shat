@@ -1,0 +1,61 @@
+import speech_recognition as sr
+from gtts import gTTS
+import os
+import pygame
+from openai import OpenAI
+
+# إعداد مفتاح API الخاص بـ OpenAI
+client = OpenAI(api_key="YOUR_OPENAI_API_KEY")
+
+def speak(text):
+    """وظيفة تجعل 'جودي' تتحدث"""
+    tts = gTTS(text=text, lang='ar')
+    tts.save("reply.mp3")
+    
+    # تشغيل الملف الصوتي
+    pygame.mixer.init()
+    pygame.mixer.music.load("reply.mp3")
+    pygame.mixer.music.play()
+    while pygame.mixer.music.get_busy():
+        continue
+    pygame.mixer.quit()
+    os.remove("reply.mp3")
+
+def get_audio():
+    """وظيفة للاستماع لصوت المستخدم"""
+    r = sr.Recognizer()
+    with sr.Microphone() as source:
+        print("جودي تستمع إليك...")
+        audio = r.listen(source)
+        try:
+            said = r.recognize_google(audio, language="ar-SA")
+            print(f"أنت: {said}")
+            return said
+        except Exception as e:
+            return "عذراً، لم أفهم ما قلت."
+
+def judy_brain(user_input):
+    """برمجة شخصية جودي"""
+    response = client.chat.completions.create(
+        model="gpt-3.5-turbo",
+        messages=[
+            {"role": "system", "content": "أنتِ فتاة اسمك جودي، مساعدة ذكية، لطيفة، وتتحدثين بلهجة عربية مهذبة."},
+            {"role": "user", "content": user_input}
+        ]
+    )
+    return response.choices[0].message.content
+
+# تشغيل التطبيق
+if __name__ == "__main__":
+    speak("أهلاً بك، أنا جودي. كيف يمكنني مساعدتك اليوم؟")
+    
+    while True:
+        text_input = get_audio()
+        
+        if "إغلاق" in text_input or "وداعا" in text_input:
+            speak("مع السلامة، أتمنى لك يوماً سعيداً!")
+            break
+            
+        reply = judy_brain(text_input)
+        print(f"جودي: {reply}")
+        speak(reply)
